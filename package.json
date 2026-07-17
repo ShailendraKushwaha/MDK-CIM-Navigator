@@ -3,7 +3,7 @@
   "description": "Navigate SAP MDK CIM overrides directly from the editor.",
   "publisher": "ShailendraKumar",
   "displayName": "MDK CIM Navigator",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "icon": "icon.png",
   "engines": {
     "vscode": "^1.110.0"
@@ -14,6 +14,41 @@
   "activationEvents": [
     "workspaceContains:**/*.cim"
   ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "mdk-cim-navigator.overrideFile",
+        "title": "Override It",
+        "icon": {
+          "light": "./resources/override-light.svg",
+          "dark": "./resources/override-dark.svg"
+        },
+        "category": "MDK CIM"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mdk-cim-navigator.overrideFile",
+          "when": "mdkCimNavigator.canOverride",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "mdk-cim-navigator.overrideFile",
+          "when": "mdkCimNavigator.canOverride"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mdk-cim-navigator.overrideFile",
+          "when": "mdkCimNavigator.canOverride",
+          "group": "mdkCim"
+        }
+      ]
+    }
+  },
   "main": "./out/extension.js",
   "scripts": {
     "vscode:prepublish": "npm run compile",
