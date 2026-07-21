@@ -95,21 +95,62 @@ async function findTargetCimFile(sourceFolder, workspaceRoot) {
     return cimUris[0].fsPath;
 }
 /**
- * Appends a new IntegrationPoint entry to the .cim JSON file.
- * sourceCimPath and targetCimPath are workspace-relative, leading-slash form.
+ * Appends a new IntegrationPoint entry to the .cim file using text-based
+ * insertion so only the new line is added — the rest of the file is left
+ * byte-for-byte identical, keeping git diffs minimal.
+ *
+ * Parse/stringify is used only for duplicate detection and the rare edge case
+ * where IntegrationPoints does not yet exist.
  */
 function addCimEntry(cimFilePath, sourceCimPath, targetCimPath) {
     const raw = fs.readFileSync(cimFilePath, 'utf8');
     const json = JSON.parse(raw);
+    // --- Edge case: IntegrationPoints array is missing entirely ---
     if (!Array.isArray(json.IntegrationPoints)) {
-        json.IntegrationPoints = [];
-    }
-    // Guard against duplicate entries
-    const alreadyExists = json.IntegrationPoints.some((entry) => entry.Source === sourceCimPath && entry.Target === targetCimPath);
-    if (!alreadyExists) {
-        json.IntegrationPoints.push({ Source: sourceCimPath, Target: targetCimPath });
+        json.IntegrationPoints = [{ Source: sourceCimPath, Target: targetCimPath }];
         fs.writeFileSync(cimFilePath, JSON.stringify(json, null, 2), 'utf8');
+        return;
     }
+    // --- Duplicate guard (parse-based, no file write needed) ---
+    const alreadyExists = json.IntegrationPoints.some((entry) => entry.Source === sourceCimPath && entry.Target === targetCimPath);
+    if (alreadyExists) {
+        return;
+    }
+    // --- Text-based insertion: find the IntegrationPoints closing ] ---
+    // Walk character-by-character from the [ to find its matching ]
+    const keyIdx = raw.indexOf('"IntegrationPoints"');
+    const openBracket = raw.indexOf('[', keyIdx);
+    let depth = 0;
+    let closeBracket = -1;
+    for (let i = openBracket; i < raw.length; i++) {
+        if (raw[i] === '[') {
+            depth++;
+        }
+        else if (raw[i] === ']') {
+            depth--;
+            if (depth === 0) {
+                closeBracket = i;
+                break;
+            }
+        }
+    }
+    if (openBracket === -1 || closeBracket === -1) {
+        throw new Error('Could not locate IntegrationPoints array boundaries in .cim file');
+    }
+    // Detect indentation from existing entries; fall back to 4 spaces
+    const arrayContent = raw.slice(openBracket + 1, closeBracket);
+    const entryIndentM = arrayContent.match(/\n(\s+)\{/);
+    const entryIndent = entryIndentM ? entryIndentM[1] : '        ';
+    const innerIndentM = arrayContent.match(/\n(\s+)"Source"/);
+    const innerIndent = innerIndentM ? innerIndentM[1] : entryIndent + '    ';
+    // Format matches existing entries: { on own line, Source and Target each on own line
+    const newEntry = `${entryIndent}{\n${innerIndent}"Source": "${sourceCimPath}",\n${innerIndent}"Target": "${targetCimPath}"\n${entryIndent}}`;
+    // Find the last } inside the array (end of the previous entry) and insert after it
+    const lastBrace = raw.lastIndexOf('}', closeBracket - 1);
+    const updated = lastBrace > openBracket
+        ? raw.slice(0, lastBrace + 1) + ',\n' + newEntry + '\n' + raw.slice(closeBracket)
+        : raw.slice(0, openBracket + 1) + '\n' + newEntry + '\n' + raw.slice(closeBracket);
+    fs.writeFileSync(cimFilePath, updated, 'utf8');
 }
 // ---------------------------------------------------------------------------
 // Main command handler
