@@ -3,7 +3,7 @@
   "description": "Navigate SAP MDK CIM overrides directly from the editor.",
   "publisher": "ShailendraKumar",
   "displayName": "MDK CIM Navigator",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "icon": "icon.png",
   "engines": {
     "vscode": "^1.110.0"

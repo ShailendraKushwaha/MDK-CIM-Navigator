@@ -154,7 +154,10 @@ function addCimEntry(
  * 3. Adds the CIM entry to the nearest .cim file.
  * 4. Refreshes the in-memory registry and opens the new override file.
  */
-export async function executeOverrideCommand(registry: OverrideRegistry): Promise<void> {
+export async function executeOverrideCommand(
+    registry: OverrideRegistry,
+    onRefresh?: () => void
+): Promise<void> {
     const editor = vscode.window.activeTextEditor
     if (!editor) {
         vscode.window.showErrorMessage('MDK CIM Navigator: No active file to override.')
@@ -251,8 +254,9 @@ export async function executeOverrideCommand(registry: OverrideRegistry): Promis
         return
     }
 
-    // --- Refresh the in-memory registry ---
+    // --- Refresh the in-memory registry and repaint Explorer decorations ---
     await scanCIMFiles(registry)
+    onRefresh?.()
 
     // --- Open the newly created override file ---
     const doc = await vscode.workspace.openTextDocument(overrideAbsPath)

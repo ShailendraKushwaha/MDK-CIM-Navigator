@@ -40,6 +40,7 @@ const path = __importStar(require("path"));
 const overrideRegistry_1 = require("./overrideRegistry");
 const cimScanner_1 = require("./cimScanner");
 const overrideCommand_1 = require("./overrideCommand");
+const decorationProvider_1 = require("./decorationProvider");
 const registry = new overrideRegistry_1.OverrideRegistry();
 let internalNavigation = false;
 /**
@@ -69,8 +70,11 @@ async function activate(context) {
         console.log("Returned from here");
         return;
     }
+    // --- Register Explorer file decoration provider ---
+    const decorationProvider = new decorationProvider_1.CimDecorationProvider(registry);
+    context.subscriptions.push(vscode.window.registerFileDecorationProvider(decorationProvider));
     // --- Register the "Override It" command ---
-    const overrideCmd = vscode.commands.registerCommand('mdk-cim-navigator.overrideFile', () => (0, overrideCommand_1.executeOverrideCommand)(registry));
+    const overrideCmd = vscode.commands.registerCommand('mdk-cim-navigator.overrideFile', () => (0, overrideCommand_1.executeOverrideCommand)(registry, () => decorationProvider.refresh()));
     context.subscriptions.push(overrideCmd);
     const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
     // Set initial context for whichever file is already open on activation

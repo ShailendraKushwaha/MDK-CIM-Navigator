@@ -163,7 +163,7 @@ function addCimEntry(cimFilePath, sourceCimPath, targetCimPath) {
  * 3. Adds the CIM entry to the nearest .cim file.
  * 4. Refreshes the in-memory registry and opens the new override file.
  */
-async function executeOverrideCommand(registry) {
+async function executeOverrideCommand(registry, onRefresh) {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
         vscode.window.showErrorMessage('MDK CIM Navigator: No active file to override.');
@@ -235,8 +235,9 @@ async function executeOverrideCommand(registry) {
         vscode.window.showErrorMessage(`MDK CIM Navigator: Failed to update .cim file — ${err.message}`);
         return;
     }
-    // --- Refresh the in-memory registry ---
+    // --- Refresh the in-memory registry and repaint Explorer decorations ---
     await (0, cimScanner_1.scanCIMFiles)(registry);
+    onRefresh?.();
     // --- Open the newly created override file ---
     const doc = await vscode.workspace.openTextDocument(overrideAbsPath);
     await vscode.window.showTextDocument(doc, { preview: false });

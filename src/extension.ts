@@ -3,6 +3,7 @@ import * as path from 'path'
 import { OverrideRegistry } from './overrideRegistry'
 import { scanCIMFiles } from './cimScanner'
 import { executeOverrideCommand } from './overrideCommand'
+import { CimDecorationProvider } from './decorationProvider'
 
 const registry = new OverrideRegistry()
 let internalNavigation = false
@@ -45,10 +46,16 @@ export async function activate(context: vscode.ExtensionContext) {
         return
     }
 
+    // --- Register Explorer file decoration provider ---
+    const decorationProvider = new CimDecorationProvider(registry)
+    context.subscriptions.push(
+        vscode.window.registerFileDecorationProvider(decorationProvider)
+    )
+
     // --- Register the "Override It" command ---
     const overrideCmd = vscode.commands.registerCommand(
         'mdk-cim-navigator.overrideFile',
-        () => executeOverrideCommand(registry)
+        () => executeOverrideCommand(registry, () => decorationProvider.refresh())
     )
     context.subscriptions.push(overrideCmd)
 
